@@ -5,9 +5,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
 from app.models import Problem, Submission
+from app.queue import enqueue_submission
 from app.schemas import SubmissionCreate, SubmissionCreated, SubmissionStatus
 
-router = APIRouter(prefix="/submissions", tags=["submissions"])
+router = APIRouter(prefix="/api/v1/submissions", tags=["submissions"])
 
 @router.post("", response_model=SubmissionCreated, status_code=status.HTTP_201_CREATED)
 async def create_submission(
@@ -32,7 +33,10 @@ async def create_submission(
     )
     session.add(submission)
     await session.commit()
-    # TODO (Step B): enqueue the submission id so a worker picks it up.
+
+    # Double-write: we commit to Postgres first, then enqueue. KNOWN LIMITATION
+    enqueue_submission(submission.id)
+
     return submission
 
 @router.get("/{submission_id}", response_model=SubmissionStatus)

@@ -30,7 +30,7 @@ async def test_create_submission_returns_201_and_id(
     await _seed_problem(session)
 
     response = await client.post(
-        "/submissions",
+        "/api/v1/submissions",
         json={
             "problem_id": "sum-two",
             "language": "cpp",
@@ -48,7 +48,7 @@ async def test_submission_to_unknown_problem_returns_404(
     client: AsyncClient,
 ) -> None:
     response = await client.post(
-        "/submissions",
+        "/api/v1/submissions",
         json={
             "problem_id": "does-not-exist",
             "language": "cpp",
@@ -60,7 +60,7 @@ async def test_submission_to_unknown_problem_returns_404(
 @pytest.mark.asyncio
 async def test_invalid_language_returns_422(client: AsyncClient) -> None:
     response = await client.post(
-        "/submissions",
+        "/api/v1/submissions",
         json={
             "problem_id": "sum-two",
             "language": "rust",
@@ -76,7 +76,7 @@ async def test_poll_returns_queued_state(
     await _seed_problem(session)
 
     created = await client.post(
-        "/submissions",
+        "/api/v1/submissions",
         json={
             "problem_id": "sum-two",
             "language": "python",
@@ -85,7 +85,7 @@ async def test_poll_returns_queued_state(
     )
     submission_id = created.json()["id"]
 
-    response = await client.get(f"/submissions/{submission_id}")
+    response = await client.get(f"/api/v1/submissions/{submission_id}")
 
     assert response.status_code == 200
     body = response.json()
