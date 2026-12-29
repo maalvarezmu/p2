@@ -6,20 +6,15 @@ from sqlalchemy.orm import Session as SASession
 
 from app.config import settings
 from app.models import Submission
+from app.enums import StatusEnum
 from app.queue import get_sqs_client
 from worker.db import Session
 
-def judge(submission: Submission) -> tuple[str, int]:
-    """Decide a verdict for the submission.
-
-    STUB for Step B: returns a fake verdict so we can prove the full
-    async pipeline end to end. Real judging (compile, run against test
-    cases, measure time/memory) arrives in Step C.
-    """
-    return "AC", 42
-
 def process_message(session: SASession, body: dict) -> None:
     """Handle one queue message: load, claim, judge, record."""
+    from app.models import Problem
+    from worker.judge import judge_submission
+
     submission_id = body["submission_id"]
 
     submission = session.get(Submission, submission_id)
@@ -27,18 +22,30 @@ def process_message(session: SASession, body: dict) -> None:
         print(f"[warn] submission {submission_id} not found, skipping")
         return
 
-    # Idempotency guard: only judge if still 'queued'. 
-    if submission.status != "queued" and submission.status != "judging":
+    if submission.status != StatusEnum.QUEUED and submission.status != StatusEnum.JUDGING:
         print(f"[skip] submission {submission_id} already {submission.status}")
         return
 
-    submission.status = "judging"
+    submission.status = StatusEnum.JUDGING
     session.commit()
 
     print(f"[judging] {submission_id} ({submission.language})")
-    verdict, runtime_ms = judge(submission)
 
-    submission.status = "done"
+    problem = session.get(Problem, submission.problem_id)
+
+    if problem is None:
+        print(f"[error] problem {submission.problem_id} not found, skipping")
+        submission.status = StatusEnum.ERROR
+        return
+    
+    verdict, runtime_ms = judge_submission(
+        language=submission.language,
+        source_code=submission.source_code,
+        problem_id=submission.problem_id,
+        time_limit_ms=problem.time_limit_ms,
+    )
+
+    submission.status = StatusEnum.DONE
     submission.verdict = verdict
     submission.runtime_ms = runtime_ms
     submission.judged_at = datetime.now(timezone.utc)

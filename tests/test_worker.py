@@ -1,8 +1,16 @@
 from worker.main import process_message
 from app.models import Problem, Submission
 
-def _make_submission(session, status: str = "queued") -> str:
-    """Insert a problem and one submission in the given status; return its id."""
+from worker.main import process_message
+from app.models import Problem, Submission
+from app.enums import StatusEnum, VerdictEnum
+
+def _make_submission(
+    session,
+    status: str = "queued",
+    source_code: str = "a,b=map(int,input().split());print(a+b)",
+) -> str:
+    """Insert a problem and one submission; return its id."""
     session.add(
         Problem(
             id="sum-two",
@@ -16,7 +24,7 @@ def _make_submission(session, status: str = "queued") -> str:
         id="test-sub-1",
         problem_id="sum-two",
         language="python",
-        source_code="print(1)",
+        source_code=source_code,
         status=status,
     )
     session.add(submission)
@@ -24,15 +32,15 @@ def _make_submission(session, status: str = "queued") -> str:
     return submission.id
 
 def test_queued_submission_gets_judged(sync_session) -> None:
-    """A 'queued' submission becomes 'done' with a verdict."""
+    """A correct 'queued' submission becomes 'done' with verdict AC."""
     submission_id = _make_submission(sync_session, status="queued")
 
     process_message(sync_session, {"submission_id": submission_id})
 
     result = sync_session.get(Submission, submission_id)
-    assert result.status == "done"
-    assert result.verdict == "AC"
-    assert result.runtime_ms == 42
+    assert result.status == StatusEnum.DONE
+    assert result.verdict == VerdictEnum.AC
+    assert result.runtime_ms is not None
     assert result.judged_at is not None
 
 def test_already_done_submission_is_not_rejudged(sync_session) -> None:
@@ -47,8 +55,8 @@ def test_already_done_submission_is_not_rejudged(sync_session) -> None:
 
     result = sync_session.get(Submission, submission_id)
     # Still 'done' and the verdict was NOT overwritten by a re-judge.
-    assert result.status == "done"
-    assert result.verdict == "WA"
+    assert result.status == StatusEnum.DONE
+    assert result.verdict == VerdictEnum.WA
 
 def test_unknown_submission_id_does_not_crash(sync_session) -> None:
     """A message pointing at a missing submission is skipped, not fatal."""

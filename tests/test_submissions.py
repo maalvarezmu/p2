@@ -3,6 +3,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Problem
+from app.enums import StatusEnum
 
 async def _seed_problem(session: AsyncSession) -> None:
     """Insert one known problem so submissions have something to point at."""
@@ -41,7 +42,7 @@ async def test_create_submission_returns_201_and_id(
     assert response.status_code == 201
     body = response.json()
     assert "id" in body
-    assert body["status"] == "queued"
+    assert body["status"] == StatusEnum.QUEUED
 
 @pytest.mark.asyncio
 async def test_submission_to_unknown_problem_returns_404(
@@ -90,5 +91,5 @@ async def test_poll_returns_queued_state(
     assert response.status_code == 200
     body = response.json()
     assert body["id"] == submission_id
-    assert body["status"] == "queued"
+    assert body["status"] == StatusEnum.QUEUED
     assert body["verdict"] is None

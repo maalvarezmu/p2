@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
 from app.models import Problem, Submission
+from app.enums import StatusEnum
 from app.queue import enqueue_submission
 from app.schemas import SubmissionCreate, SubmissionCreated, SubmissionStatus
 
@@ -29,7 +30,7 @@ async def create_submission(
         problem_id=payload.problem_id,
         language=payload.language,
         source_code=payload.source_code,
-        status="queued",
+        status=StatusEnum.QUEUED,
     )
     session.add(submission)
     await session.commit()

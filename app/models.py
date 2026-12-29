@@ -4,6 +4,7 @@ from sqlalchemy import DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+from app.enums import StatusEnum
 
 class Problem(Base):
     __tablename__ = "problems"
@@ -24,7 +25,7 @@ class Submission(Base):
     problem_id: Mapped[str] = mapped_column(ForeignKey("problems.id"))
     language: Mapped[str] = mapped_column(String(20))
     source_code: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default="queued")
+    status: Mapped[str] = mapped_column(String(20), default=StatusEnum.QUEUED)
     verdict: Mapped[str | None] = mapped_column(String(10), default=None)
     runtime_ms: Mapped[int | None] = mapped_column(default=None)
     created_at: Mapped[datetime] = mapped_column(
