@@ -2,13 +2,10 @@ import subprocess
 import tempfile
 import time
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
 
 from app.enums import VerdictEnum
-
-# Where problem test cases live on disk. In AWS this is synced from S3.
-PROBLEMS_DIR = Path("problems")
+from app.problems import load_test_cases 
 
 # The sandbox image built from sandbox/Dockerfile.
 SANDBOX_IMAGE = "judge-sandbox:latest"
@@ -28,35 +25,6 @@ JUDGE_TMP_DIR.mkdir(exist_ok=True)
 
 # Max bytes of stdout we capture from a submission. 
 MAX_OUTPUT_BYTES = 10 * 1024 * 1024  # 10 MB
-
-@dataclass
-class TestCase:
-    number: int
-    input_data: str
-    expected_output: str
-
-def load_test_cases(problem_id: str) -> list[TestCase]:
-    """Read all N.in / N.out pairs for a problem, ordered by case number."""
-    tests_dir = PROBLEMS_DIR / problem_id / "tests"
-    if not tests_dir.is_dir():
-        raise FileNotFoundError(f"No tests directory for problem '{problem_id}'")
-
-    cases: list[TestCase] = []
-    for in_file in sorted(tests_dir.glob("*.in")):
-        number = int(in_file.stem)
-        out_file = in_file.with_suffix(".out")
-        if not out_file.exists():
-            raise FileNotFoundError(f"Missing {out_file.name} for case {number}")
-        cases.append(
-            TestCase(
-                number=number,
-                input_data=in_file.read_text(),
-                expected_output=out_file.read_text(),
-            )
-        )
-    if not cases:
-        raise FileNotFoundError(f"No test cases found for problem '{problem_id}'")
-    return cases
 
 def _normalize(output: str) -> str:
     """Compare leniently: strip trailing spaces and trailing blank lines."""

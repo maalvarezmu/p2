@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Submit · CodeArena{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Submit a solution</h1>
+
+<form method="post" action="/submit" class="grid gap-5 max-w-3xl">
+  <div>
+    <label class="block text-sm font-medium mb-1" for="problem_id">Problem</label>
+    <select id="problem_id" name="problem_id" required
+            class="w-full rounded-md border border-border bg-base px-3 py-2 text-sm
+                   focus:outline-none focus:border-accent">
+      <option value="" {% if not selected %}selected{% endif %} disabled>Select a problem…</option>
+      {% for p in problems %}
+      <option value="{{ p.id }}" {% if p.id == selected %}selected{% endif %}>{{ p.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div>
+    <label class="block text-sm font-medium mb-1" for="language">Language</label>
+    <select id="language" name="language" required
+            class="w-full rounded-md border border-border bg-base px-3 py-2 text-sm
+                   focus:outline-none focus:border-accent">
+      <option value="python">Python</option>
+      <option value="cpp">C++</option>
+    </select>
+  </div>
+
+  <div>
+    <label class="block text-sm font-medium mb-1" for="source_code">Source code</label>
+    <textarea id="source_code" name="source_code" rows="16" required
+              spellcheck="false"
+              placeholder="Paste your code here…"
+              class="w-full rounded-md border border-border bg-base px-3 py-2
+                     font-mono text-sm leading-relaxed focus:outline-none focus:border-accent"></textarea>
+  </div>
+
+  <div>
+    <button id="submit-btn" type="submit" disabled
+            class="px-5 py-2.5 rounded-md text-sm font-medium text-white bg-accent
+                   hover:bg-accent-dark disabled:opacity-40 disabled:cursor-not-allowed transition">
+      Submit
+    </button>
+  </div>
+</form>
+{% endblock %}

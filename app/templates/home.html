@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Mini Online Judge{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Problems</h1>
+
+{% if problems %}
+<div class="grid gap-4">
+  {% for p in problems %}
+  <a href="/problems/{{ p.id }}"
+     class="block rounded-lg border border-border bg-surface p-5 hover:border-accent transition">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-accent">{{ p.title }}</h2>
+      <span class="text-xs text-muted">{{ p.id }}</span>
+    </div>
+    <p class="mt-2 text-sm text-muted line-clamp-2">{{ p.statement }}</p>
+    <div class="mt-3 flex gap-4 text-xs text-muted">
+      <span>Time limit: {{ p.time_limit_ms }} ms</span>
+      <span>Memory limit: {{ p.memory_limit_mb }} MB</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">No problems available yet.</p>
+{% endif %}
+{% endblock %}

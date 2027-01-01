@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.title }} · CodeArena{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="/"
+     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium
+            text-accent border border-border bg-surface hover:bg-base hover:border-accent transition">
+    <span aria-hidden="true">&larr;</span> Back to problems
+  </a>
+</div>
+
+<div class="flex items-start justify-between gap-4 mb-4">
+  <h1 class="text-2xl font-bold">{{ problem.title }}</h1>
+  <a href="/submit?problem={{ problem.id }}"
+     class="shrink-0 px-4 py-2 rounded-md text-sm font-medium text-white bg-accent hover:bg-accent-dark">
+    Submit solution
+  </a>
+</div>
+
+<div class="flex gap-4 text-xs text-muted mb-6">
+  <span>Time limit: {{ problem.time_limit_ms }} ms</span>
+  <span>Memory limit: {{ problem.memory_limit_mb }} MB</span>
+</div>
+
+<section class="rounded-lg border border-border bg-surface p-6 mb-6">
+  <h2 class="text-sm font-semibold uppercase text-muted mb-2">Statement</h2>
+  <p class="whitespace-pre-line">{{ problem.statement }}</p>
+</section>
+
+{% if example %}
+<section class="grid md:grid-cols-2 gap-4">
+  <div class="rounded-lg border border-border bg-surface p-4">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="text-sm font-semibold uppercase text-muted">Example input</h3>
+      <button type="button" data-copy="example-input"
+              class="text-xs px-2 py-1 rounded border border-border text-accent hover:bg-base transition">
+        Copy
+      </button>
+    </div>
+    <pre id="example-input" class="text-sm bg-base border border-border rounded p-3 overflow-x-auto">{{ example.input_data }}</pre>
+  </div>
+  <div class="rounded-lg border border-border bg-surface p-4">
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="text-sm font-semibold uppercase text-muted">Example output</h3>
+      <button type="button" data-copy="example-output"
+              class="text-xs px-2 py-1 rounded border border-border text-accent hover:bg-base transition">
+        Copy
+      </button>
+    </div>
+    <pre id="example-output" class="text-sm bg-base border border-border rounded p-3 overflow-x-auto">{{ example.expected_output }}</pre>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

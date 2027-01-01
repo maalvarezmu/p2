@@ -9,8 +9,10 @@ dependencies = [
     "asyncpg>=0.32.0",
     "boto3>=1.45.8",
     "fastapi>=0.169.1",
+    "jinja2>=3.1.6",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.58.0",
 ]
@@ -18,6 +20,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "pytailwindcss>=0.4.2",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
 ]

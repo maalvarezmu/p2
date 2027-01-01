@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Submissions · CodeArena{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Submissions</h1>
+
+{% if submissions %}
+<div class="overflow-x-auto rounded-lg border border-border">
+  <table class="w-full text-sm">
+    <thead class="bg-surface text-muted text-xs uppercase">
+      <tr>
+        <th class="text-left px-4 py-3">Id</th>
+        <th class="text-left px-4 py-3">Problem</th>
+        <th class="text-left px-4 py-3">Language</th>
+        <th class="text-left px-4 py-3">Verdict</th>
+        <th class="text-left px-4 py-3">Time</th>
+        <th class="text-left px-4 py-3">When</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in submissions %}
+      <tr class="border-t border-border hover:bg-surface">
+        <td class="px-4 py-3">
+          <a href="/submissions/{{ s.id }}" class="text-accent hover:underline">{{ s.id }}</a>
+        </td>
+        <td class="px-4 py-3">
+          <a href="/problems/{{ s.problem_id }}" class="text-accent hover:underline">{{ s.problem_id }}</a>
+        </td>
+        <td class="px-4 py-3">{{ "C++" if s.language == "cpp" else "Python" }}</td>
+        <td class="px-4 py-3 font-semibold {{ status_color(s.status, s.verdict) }}">
+          {% if s.status == "done" %}{{ s.verdict }}{% else %}{{ s.status }}{% endif %}
+        </td>
+        <td class="px-4 py-3 text-muted">{{ s.runtime_ms ~ " ms" if s.runtime_ms is not none else "—" }}</td>
+        <td class="px-4 py-3 text-muted">{{ s.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">No submissions yet. <a href="/" class="text-accent hover:underline">Pick a problem</a>.</p>
+{% endif %}
+{% endblock %}

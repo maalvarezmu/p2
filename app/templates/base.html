@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CodeArena{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/img/icon.png" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body class="bg-base text-ink min-h-screen">
+  <header class="border-b border-border bg-base">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <img src="/static/img/icon.png" alt="" class="h-10 w-10" />
+        <span class="flex flex-col leading-tight">
+          <span class="text-lg font-bold">Code<span class="text-accent">Arena</span></span>
+          <span class="text-xs text-muted">Mini Online Judge</span>
+        </span>
+      </a>
+      <nav class="flex items-center gap-2">
+        <a href="/" class="px-3 py-2 rounded-md text-sm font-medium text-ink hover:bg-surface">Problems</a>
+        <a href="/submissions" class="px-3 py-2 rounded-md text-sm font-medium text-ink hover:bg-surface">Submissions</a>
+        <a href="/submit" class="px-3 py-2 rounded-md text-sm font-medium text-ink hover:bg-surface">Submit</a>
+        <a href="/docs" class="px-3 py-2 rounded-md text-sm font-medium text-white bg-accent hover:bg-accent-dark">API</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-6 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>
