@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     # Queue (SQS in production, ElasticMQ locally via AWS_ENDPOINT_URL).
     queue_url: str = ""
+    dlq_url: str = ""
     aws_endpoint_url: str | None = None
     aws_region: str = "us-east-1"
 

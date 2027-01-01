@@ -10,6 +10,48 @@ from app.enums import StatusEnum
 from app.queue import get_sqs_client
 from worker.db import Session
 
+from sqlalchemy import update
+
+def _mark_error_if_judging(session: SASession, submission_id: str) -> bool:
+    """Mark a submission as 'error', but ONLY if it's still 'judging'."""
+    result = session.execute(
+        update(Submission)
+        .where(Submission.id == submission_id, Submission.status == StatusEnum.JUDGING)
+        .values(status=StatusEnum.ERROR)
+    )
+    session.commit()
+    return result.rowcount > 0
+
+def drain_dlq(client, session_factory) -> None:
+    """Best-effort: pull failed submissions off the DLQ and mark them 'error'."""
+    response = client.receive_message(
+        QueueUrl=settings.dlq_url,
+        MaxNumberOfMessages=10,   
+        WaitTimeSeconds=0,        
+    )
+    messages = response.get("Messages", [])
+    if not messages:
+        return
+
+    for message in messages:
+        try:
+            body = json.loads(message["Body"])
+            submission_id = body["submission_id"]
+            with session_factory() as session:
+                changed = _mark_error_if_judging(session, submission_id)
+            if changed:
+                print(f"[dlq] marked {submission_id} as error")
+            else:
+                print(f"[dlq] {submission_id} already resolved, skipping")
+        except Exception as exc:
+            print(f"[dlq][error] could not process DLQ message: {exc}")
+            continue
+
+        client.delete_message(
+            QueueUrl=settings.dlq_url,
+            ReceiptHandle=message["ReceiptHandle"],
+        )
+
 def process_message(session: SASession, body: dict) -> None:
     """Handle one queue message: load, claim, judge, record."""
     from app.models import Problem
@@ -67,6 +109,7 @@ def main() -> None:
 
         messages = response.get("Messages", [])
         if not messages:
+            drain_dlq(client, Session)   
             continue
 
         for message in messages:

@@ -1,6 +1,10 @@
 from app.enums import VerdictEnum
 from worker.judge import judge_submission
 
+import pytest
+
+pytestmark = pytest.mark.slow  
+
 # Correct solutions to the seeded problems.
 PY_SUM = "a,b=map(int,input().split());print(a+b)"
 CPP_SUM = """

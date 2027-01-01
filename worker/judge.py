@@ -26,6 +26,9 @@ COMPILE_FAIL_CODE = 42
 JUDGE_TMP_DIR = Path(__file__).resolve().parent.parent / ".judge-tmp"
 JUDGE_TMP_DIR.mkdir(exist_ok=True)
 
+# Max bytes of stdout we capture from a submission. 
+MAX_OUTPUT_BYTES = 10 * 1024 * 1024  # 10 MB
+
 @dataclass
 class TestCase:
     number: int
@@ -63,27 +66,66 @@ def _normalize(output: str) -> str:
     return "\n".join(lines)
 
 def _kill_container(name: str) -> None:
-    """Best-effort kill so a hung/timed-out container never lingers."""
-    subprocess.run(["docker", "kill", name], capture_output=True, text=True, timeout=10)
-
-def _run_container(
-    cmd: list[str],
-    container_name: str,
-    test_input: str,
-    wall_timeout: float,
-) -> tuple[int, str]:
-    """Run a prepared docker command. Return (exit_code, stdout).
-
-    Exit code -1 means the wall-clock timeout fired (the container was killed).
-    """
     try:
-        result = subprocess.run(
-            cmd, input=test_input, capture_output=True, text=True, timeout=wall_timeout
+        subprocess.run(
+            ["docker", "kill", name],
+            capture_output=True,
+            text=True,
+            timeout=30,
         )
-    except subprocess.TimeoutExpired:
+    except Exception as exc:
+        print(f"[warn] could not kill container {name}: {exc}")
+
+def _run_container(cmd, container_name, test_input, wall_timeout):
+    """Run a docker command with bounded stdout capture and a wall-clock limit."""
+    proc = subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+
+    try:
+        if proc.stdin:
+            proc.stdin.write(test_input)
+            proc.stdin.close()
+    except BrokenPipeError:
+        pass
+
+    def _bail(code: int) -> tuple[int, str]:
+        if proc.stdout:
+            proc.stdout.close()
         _kill_container(container_name)
-        return -1, ""
-    return result.returncode, result.stdout
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        return code, "".join(output_chunks)
+
+    output_chunks: list[str] = []
+    total = 0
+    deadline = time.monotonic() + wall_timeout
+
+    if proc.stdout:
+        while True:
+            if time.monotonic() > deadline:
+                return _bail(-1)  # TLE
+            chunk = proc.stdout.read(65536)
+            if not chunk:
+                break
+            output_chunks.append(chunk)
+            total += len(chunk)
+            if total > MAX_OUTPUT_BYTES:
+                return _bail(-2)  # output limit exceeded
+
+    remaining = max(0.0, deadline - time.monotonic())
+    try:
+        exit_code = proc.wait(timeout=remaining or 0.1)
+    except subprocess.TimeoutExpired:
+        return _bail(-1)  # TLE
+
+    return exit_code, "".join(output_chunks)
 
 def _base_docker_args(name: str, work_dir: str, memory: str) -> list[str]:
     """The locked-down docker run flags shared by every untrusted run."""
@@ -102,11 +144,14 @@ def _base_docker_args(name: str, work_dir: str, memory: str) -> list[str]:
         SANDBOX_IMAGE,
     ]
 
-def _classify(exit_code: int, stdout: str, expected: str, time_limit_ms: int, elapsed_ms: int):
-    """Map a container exit code + output to a verdict (or None if it passed)."""
+def _classify(exit_code, stdout, expected, time_limit_ms, elapsed_ms):
     if exit_code == -1:
         return VerdictEnum.TLE
-    if exit_code == 137:  # 128 + SIGKILL: Docker OOM kill
+    if exit_code == 124:         
+        return VerdictEnum.TLE
+    if exit_code == -2:
+        return VerdictEnum.RE    
+    if exit_code == 137:
         return VerdictEnum.MLE
     if exit_code == COMPILE_FAIL_CODE:
         return VerdictEnum.CE
@@ -114,18 +159,19 @@ def _classify(exit_code: int, stdout: str, expected: str, time_limit_ms: int, el
         return VerdictEnum.RE
     if _normalize(stdout) != _normalize(expected):
         return VerdictEnum.WA
-    return None  # passed this case
+    return None
 
 def run_python_submission(source_code, cases, time_limit_ms):
-    """Judge Python: run main.py in the sandbox, once per test case."""
     with tempfile.TemporaryDirectory(dir=JUDGE_TMP_DIR) as tmp:
         (Path(tmp) / "main.py").write_text(source_code)
-        wall_timeout = time_limit_ms / 1000 + 5
+        wall_timeout = time_limit_ms / 1000 + 10  # outer safety net, > inner limit
+        limit_s = time_limit_ms / 1000
 
         max_runtime_ms = 0
         for case in cases:
             name = f"judge-{uuid.uuid4().hex}"
-            cmd = _base_docker_args(name, tmp, MEMORY_LIMIT) + ["python3", "/work/main.py"]
+            inner = ["timeout", "-k", "2", f"{limit_s}", "python3", "/work/main.py"]
+            cmd = _base_docker_args(name, tmp, MEMORY_LIMIT) + inner
 
             start = time.monotonic()
             exit_code, stdout = _run_container(cmd, name, case.input_data, wall_timeout)
@@ -152,7 +198,8 @@ def run_cpp_submission(source_code, cases, time_limit_ms):
         # Compile, and only then run. `|| exit 42` marks a compile failure.
         shell = (
             f"g++ -O2 -std=c++17 /work/main.cpp -o /tmp/main 2>/tmp/cerr "
-            f"|| exit {COMPILE_FAIL_CODE}; /tmp/main"
+            f"|| exit {COMPILE_FAIL_CODE}; "
+            f"timeout -k 2 {time_limit_ms / 1000} /tmp/main"
         )
 
         max_runtime_ms = 0
